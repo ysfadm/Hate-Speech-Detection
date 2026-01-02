@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hate Speech Detection System</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>🚀 Hate Speech Detection System v2.0</h1>
+        <p>Advanced NLP-powered text analysis platform</p>
+      </header>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('analysis')">
+          Analysis
+        </button>
+        <button class="tab-btn" onclick="switchTab('batch')">Batch</button>
+        <button class="tab-btn" onclick="switchTab('statistics')">
+          Statistics
+        </button>
+        <button class="tab-btn" onclick="switchTab('history')">History</button>
+        <button class="tab-btn" onclick="switchTab('about')">About</button>
+      </div>
+
+      <!-- Analysis Tab -->
+      <div id="analysis" class="tab-content active">
+        <h2>Text Analysis</h2>
+        <div class="form-group">
+          <label for="input-text">Enter text to analyze:</label>
+          <textarea
+            id="input-text"
+            rows="6"
+            placeholder="Paste your text here..."
+          ></textarea>
+        </div>
+        <button onclick="analyzeText()">Analyze</button>
+        <button onclick="clearText()">Clear</button>
+        <div id="result" class="result-box" style="display: none"></div>
+      </div>
+
+      <!-- Batch Analysis Tab -->
+      <div id="batch" class="tab-content">
+        <h2>Batch Analysis</h2>
+        <div class="form-group">
+          <label for="batch-texts">Enter multiple texts (one per line):</label>
+          <textarea
+            id="batch-texts"
+            rows="10"
+            placeholder="Line 1&#10;Line 2&#10;Line 3..."
+          ></textarea>
+        </div>
+        <button onclick="analyzeBatch()">Analyze Batch</button>
+        <div id="batch-result" style="margin-top: 20px"></div>
+      </div>
+
+      <!-- Statistics Tab -->
+      <div id="statistics" class="tab-content">
+        <h2>Statistics</h2>
+        <button onclick="loadStatistics()">Load Statistics</button>
+        <div id="stats-content" style="margin-top: 20px"></div>
+      </div>
+
+      <!-- History Tab -->
+      <div id="history" class="tab-content">
+        <h2>Analysis History</h2>
+        <div style="margin-bottom: 20px">
+          <input
+            type="text"
+            id="search-box"
+            placeholder="Search history..."
+            style="width: 100%; max-width: 400px"
+          />
+          <button onclick="searchHistory()" style="margin-left: 10px">
+            Search
+          </button>
+          <button onclick="clearHistory()" style="margin-left: 10px; background: #f44336">
+            Clear History
+          </button>
+        </div>
+          </button>
+          <button onclick="loadHistory()" style="margin-left: 10px">
+            Refresh
+          </button>
+          <button onclick="exportData('json')" style="margin-left: 10px">
+            Export JSON
+          </button>
+          <button onclick="exportData('csv')" style="margin-left: 10px">
+            Export CSV
+          </button>
+        </div>
+        <div id="history-content" style="margin-top: 20px"></div>
+      </div>
+
+      <!-- About Tab -->
+      <div id="about" class="tab-content">
+        <h2>About</h2>
+        <p><strong>Hate Speech Detection System v2.0</strong></p>
+        <p>
+          A professional machine learning application for detecting and
+          classifying hate speech in text.
+        </p>
+
+        <h3 style="margin-top: 20px">Features</h3>
+        <ul style="margin-left: 20px; margin-top: 10px">
+          <li>Real-time text analysis</li>
+          <li>Batch processing</li>
+          <li>Advanced statistics</li>
+          <li>Search and export</li>
+          <li>Multi-platform access</li>
+          <li>REST API integration</li>
+        </ul>
+
+        <h3 style="margin-top: 20px">Technologies</h3>
+        <ul style="margin-left: 20px; margin-top: 10px">
+          <li>NLTK - Natural Language Processing</li>
+          <li>scikit-learn - Machine Learning</li>
+          <li>Flask - Web Framework</li>
+          <li>FastAPI - REST API</li>
+        </ul>
+
+        <p style="margin-top: 20px; color: #666">
+          For full documentation, see README.md<br />
+          API Documentation: http://localhost:8000/docs
+        </p>
+      </div>
+    </div>
+
+    <script>
+      function switchTab(tabName) {
+        // Hide all tabs
+        const contents = document.querySelectorAll(".tab-content");
+        contents.forEach((content) => content.classList.remove("active"));
+
+        // Remove active class from buttons
+        const buttons = document.querySelectorAll(".tab-btn");
+        buttons.forEach((btn) => btn.classList.remove("active"));
+
+        // Show selected tab
+        document.getElementById(tabName).classList.add("active");
+        event.target.classList.add("active");
+      }
+
+      async function analyzeText() {
+        const text = document.getElementById("input-text").value.trim();
+
+        if (!text) {
+          alert("Please enter some text");
+          return;
+        }
+
+        try {
+          const response = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            const resultDiv = document.getElementById("result");
+            const isHate = data.prediction === "HATE SPEECH";
+            const confidence = (data.confidence * 100).toFixed(2);
+
+            resultDiv.innerHTML = `
+                        <div class="result-label ${isHate ? "hate" : "clean"}">
+                            ${data.prediction}
+                        </div>
+                        <p><strong>Confidence:</strong> ${confidence}%</p>
+                        <p><strong>Timestamp:</strong> ${new Date(
+                          data.timestamp
+                        ).toLocaleString()}</p>
+                    `;
+            resultDiv.style.display = "block";
+          } else {
+            alert("Error: " + data.error);
+          }
+        } catch (error) {
+          alert("Error: " + error.message);
+        }
+      }
+
+      function clearText() {
+        document.getElementById("input-text").value = "";
+        document.getElementById("result").style.display = "none";
+      }
+
+      async function analyzeBatch() {
+        const texts = document
+          .getElementById("batch-texts")
+          .value.split("\n")
+          .map((t) => t.trim())
+          .filter((t) => t);
+
+        if (texts.length === 0) {
+          alert("Please enter some texts");
+          return;
+        }
+
+        try {
+          const response = await fetch("/api/batch-analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ texts }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            let html = `<h3>Results</h3>
+                        <p>Total: ${data.total} | Hate Speech: ${data.hate_speech} | Clean: ${data.clean_text}</p>
+                        <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+                        <tr style="background: #667eea; color: white;">
+                            <th style="padding: 10px; border: 1px solid #ddd;">Text</th>
+                            <th style="padding: 10px; border: 1px solid #ddd;">Prediction</th>
+                            <th style="padding: 10px; border: 1px solid #ddd;">Confidence</th>
+                        </tr>`;
+
+            data.results.forEach((result) => {
+              const conf = (result.confidence * 100).toFixed(2);
+              html += `<tr style="border: 1px solid #ddd;">
+                            <td style="padding: 10px;">${result.text.substring(
+                              0,
+                              50
+                            )}</td>
+                            <td style="padding: 10px;">${result.prediction}</td>
+                            <td style="padding: 10px;">${conf}%</td>
+                        </tr>`;
+            });
+
+            html += "</table>";
+            document.getElementById("batch-result").innerHTML = html;
+          } else {
+            alert("Error: " + data.error);
+          }
+        } catch (error) {
+          alert("Error: " + error.message);
+        }
+      }
+
+      async function loadStatistics() {
+        try {
+          const response = await fetch("/api/statistics");
+          const data = await response.json();
+
+          if (response.ok) {
+            const html = `
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <h3>Total Analyzed</h3>
+                                <div class="value">${data.total_analyzed}</div>
+                            </div>
+                            <div class="stat-card">
+                                <h3>Hate Speech</h3>
+                                <div class="value">${data.hate_detected}</div>
+                                <p>${data.hate_percentage.toFixed(1)}%</p>
+                            </div>
+                            <div class="stat-card">
+                                <h3>Clean Text</h3>
+                                <div class="value">${data.clean_text}</div>
+                                <p>${data.clean_percentage.toFixed(1)}%</p>
+                            </div>
+                            <div class="stat-card">
+                                <h3>Avg Confidence</h3>
+                                <div class="value">${(
+                                  data.avg_confidence * 100
+                                ).toFixed(1)}%</div>
+                            </div>
+                        </div>
+                    `;
+            document.getElementById("stats-content").innerHTML = html;
+          }
+        } catch (error) {
+          alert("Error: " + error.message);
+        }
+      }
+
+      async function loadHistory() {
+        try {
+          const response = await fetch("/api/history?limit=50");
+          const data = await response.json();
+
+          if (response.ok && data.analyses.length > 0) {
+            let html = `<p>Total: ${data.total} analyses</p>
+                        <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+                        <tr style="background: #667eea; color: white;">
+                            <th style="padding: 10px; border: 1px solid #ddd;">Timestamp</th>
+                            <th style="padding: 10px; border: 1px solid #ddd;">Text</th>
+                            <th style="padding: 10px; border: 1px solid #ddd;">Prediction</th>
+                            <th style="padding: 10px; border: 1px solid #ddd;">Confidence</th>
+                        </tr>`;
+
+            data.analyses.forEach((item) => {
+              html += `<tr style="border: 1px solid #ddd;">
+                            <td style="padding: 10px;">${item.timestamp}</td>
+                            <td style="padding: 10px;">${item.text.substring(
+                              0,
+                              40
+                            )}</td>
+                            <td style="padding: 10px;">${item.prediction}</td>
+                            <td style="padding: 10px;">${(
+                              item.confidence * 100
+                            ).toFixed(1)}%</td>
+                        </tr>`;
+            });
+
+            html += "</table>";
+            document.getElementById("history-content").innerHTML = html;
+          } else {
+            document.getElementById("history-content").innerHTML =
+              "<p>No history found</p>";
+          }
+        } catch (error) {
+          alert("Error: " + error.message);
+        }
+      }
+
+      async function searchHistory() {
+        const keyword = document.getElementById("search-box").value.trim();
+
+        if (!keyword) {
+          alert("Please enter a search keyword");
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `/api/search?q=${encodeURIComponent(keyword)}`
+          );
+          const data = await response.json();
+
+          if (response.ok) {
+            let html = `<p>Found ${data.total} results for "${data.keyword}"</p>`;
+
+            if (data.results.length > 0) {
+              html += `<table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+                            <tr style="background: #667eea; color: white;">
+                                <th style="padding: 10px; border: 1px solid #ddd;">Text</th>
+                                <th style="padding: 10px; border: 1px solid #ddd;">Prediction</th>
+                            </tr>`;
+
+              data.results.forEach((item) => {
+                html += `<tr style="border: 1px solid #ddd;">
+                                <td style="padding: 10px;">${item.text}</td>
+                                <td style="padding: 10px;">${item.prediction}</td>
+                            </tr>`;
+              });
+
+              html += "</table>";
+            }
+
+            document.getElementById("history-content").innerHTML = html;
+          }
+        } catch (error) {
+          alert("Error: " + error.message);
+        }
+      }
+
+      async function exportData(format) {
+        try {
+          window.location.href = `/api/export/${format}`;
+        } catch (error) {
+          alert("Error: " + error.message);
+        }
+      }
+
+      async function clearHistory() {
+        if (!confirm("Are you sure you want to delete all analysis history? This action cannot be undone.")) {
+          return;
+        }
+
+        try {
+          const response = await fetch("/api/clear-history", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            alert(data.message || "History cleared successfully!");
+            loadHistory();
+          } else {
+            alert("Error: " + data.error);
+          }
+        } catch (error) {
+          alert("Error: " + error.message);
+        }
+      }
+
+      // Load history on page load
+      window.addEventListener("load", () => {
+        loadHistory();
+        loadStatistics();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+version: "3.8"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./exports:/app/exports
+      - ./analytics:/app/analytics
+      - ./models:/app/models
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: python -m uvicorn src.api:app --host 0.0.0.0 --port 8000 --reload
+
+  # Optional: Add a database service later
+  # db:
+  #   image: postgres:15
+  #   environment:
+  #     POSTGRES_DB: hate_speech_detector
+  #     POSTGRES_USER: admin
+  #     POSTGRES_PASSWORD: password
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+# volumes:
+#   postgres_data:
